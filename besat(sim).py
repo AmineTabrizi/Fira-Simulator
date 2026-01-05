@@ -286,6 +286,7 @@ try:
             mid = w//2
             base = mid+250
             carSpeed = car.getSpeed()
+            
 
 
             ############################ gray_scale
@@ -307,7 +308,7 @@ try:
             
             white_mask = cv2.inRange(hsv_scale,(29,100,240),(31,195,255))
             cv2.imshow("white_mask",white_mask)
-            target = 300
+            target = 240
             row = white_mask[target,:]
             row_wite = row == 255
             white_index_Right = np.where(row_wite)[0]
@@ -331,20 +332,34 @@ try:
 
             if 30>abs(angle)>20:
                 angle = 0.6*angle   
-                car.setSpeed(35)
-                print("1")
-            elif abs(angle) > 30:
-                angle = 0.4*angle
-                print("2")
                 car.setSpeed(25)
-            elif  100>abs(angle) > 50:
-                angle = 0.2*angle
+                print("1")
+
+            elif 50>abs(angle) > 30:
+                angle = 0.4*angle
+                car.setSpeed(25)
                 print("2")
-                car.setSpeed(15)
-            else:
-                angle = 1.1*angle
-                car.setSpeed(60)
+
+            elif 60>abs(angle)>=50:
+                angle = 0.12*angle
+                car.setSpeed(20)
+                print("3.1")
+
+            elif 70>abs(angle)>=60:
+                angle = 0.1*angle
+                car.setSpeed(12)
+                print("3.2")
+
+            elif  100>abs(angle) >= 70:
+                angle = 0.2*angle
+                car.setSpeed(25)
                 print("3")
+                
+            else:
+                angle = 1.2*angle
+                car.setSpeed(50)
+                print("4")
+
             # car.setSpeed(50)
             car.setSteering(angle)
             cv2.imshow("frame",frame)
