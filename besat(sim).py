@@ -321,7 +321,7 @@ try:
             
             
             
-            error = (r_r_p-200)
+            error = (r_r_p-190)
             # angle = pid.compute(error)  ##############PID 
            
             angle = error
@@ -330,35 +330,48 @@ try:
             
 
 
+            
+            
             if 30>abs(angle)>20:
-                angle = 0.6*angle   
+                angle *= 0.6  
                 car.setSpeed(25)
                 print("1")
 
+            elif  20>abs(angle) >= 10:
+                angle *= 0.05
+                car.setSpeed(55)
+                print("1.1")
+                
+
             elif 50>abs(angle) > 30:
-                angle = 0.4*angle
+                angle *= 0.4
                 car.setSpeed(25)
                 print("2")
 
             elif 60>abs(angle)>=50:
-                angle = 0.12*angle
-                car.setSpeed(20)
+                angle *= 0.12
+                car.setSpeed(26)
                 print("3.1")
 
             elif 70>abs(angle)>=60:
-                angle = 0.1*angle
-                car.setSpeed(12)
+                angle *= 0.093
+                car.setSpeed(16)
                 print("3.2")
 
             elif  100>abs(angle) >= 70:
-                angle = 0.2*angle
+                angle *= 0.2
                 car.setSpeed(25)
                 print("3")
-                
+            elif  abs(angle) >= 100:
+                angle *= 0.95
+                car.setSpeed(25)
+                print("3.4")
+                    
             else:
-                angle = 1.2*angle
-                car.setSpeed(50)
+                angle *= 1.2
+                car.setSpeed(60)
                 print("4")
+
 
             # car.setSpeed(50)
             car.setSteering(angle)
