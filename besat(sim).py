@@ -291,99 +291,147 @@ try:
 
             ############################ gray_scale
             gray_scale = cv2.cvtColor(frame,cv2.COLOR_BGR2GRAY)
-            cv2.imshow("gray", gray_scale)
+            # cv2.imshow("gray", gray_scale)
 
 
             ########################## hsv frame
             hsv_scale = cv2.cvtColor(frame,cv2.COLOR_BGR2HSV)
-            cv2.imshow("hsv", hsv_scale)
+            # cv2.imshow("hsv", hsv_scale)
 
 
 
 
             ######################### image processing
 
-            # plt.imshow(hsv_scale) 
+            # plt.imshow(frame_copy) 
             # plt.show()
             
             white_mask = cv2.inRange(hsv_scale,(29,100,240),(31,195,255))
-            cv2.imshow("white_mask",white_mask)
-            target = 240
+            white_mask_R = cv2.inRange(frame_copy,(237,233,232),(255,255,255))
+            # cv2.imshow("white_mask",white_mask)
+            target = 235
             row = white_mask[target,:]
-            row_wite = row == 255
-            white_index_Right = np.where(row_wite)[0]
+            row_R = white_mask_R[target,:]
+            row_white = row == 255
+            row_white_R = row_R == 255
+            white_index_Left_R = np.where(row_white)[0]
+            white_index_Right_R = np.where(row_white_R)[0]
             r_r_p = 0
-            if white_index_Right.size > 0:
-                r_r_p = np.max(white_index_Right)
+            w_r_p = 0
+            if white_index_Left_R.size > 0:
+                r_r_p = np.max(white_index_Left_R)
                 cv2.circle(frame_copy,(r_r_p,target),5,(0,0,255),cv2.FILLED)
+            if white_index_Right_R.size > 0:
+                w_r_p = np.max(white_index_Right_R)
+                cv2.circle(frame_copy,(w_r_p,target),5,(0,0,255),cv2.FILLED)
 
             
-            
-            
+            distance = w_r_p - r_r_p
+            # cv2.imshow("frame_copy", frame_copy)
+            # cv2.imshow("Frame_Right", white_index_Right_R)
             
             error = (r_r_p-190)
             # angle = pid.compute(error)  ##############PID 
            
             angle = error
-            cv2.putText(frame, f'angle: {angle}', (10, 90), cv2.FONT_HERSHEY_SIMPLEX, 1, (255, 0, 0), 2)
+            # cv2.putText(frame, f'angle: {angle}', (10, 90), cv2.FONT_HERSHEY_SIMPLEX, 1, (255, 0, 0), 2)
             
             
 
-
+            out_img, curves, lanes, ploty = sliding_window(white_mask)
+            if (curves != 0):
+                # cv2.imshow('outSide',out_img)
+                curverad=get_curve(frame, curves[0],curves[1])
+        
+         
+            R = curverad[0]  ################### R of cervture
             
             
-            if 30>abs(angle)>20:
-                angle *= 0.6  
-                car.setSpeed(25)
-                print("1")
+            
 
-            elif  20>abs(angle) >= 10:
-                angle *= 0.05
-                car.setSpeed(55)
-                print("1.1")
-                
+            if (distance < 122) and (abs(angle) < 10) and (500 > R):
 
-            elif 50>abs(angle) > 30:
-                angle *= 0.4
-                car.setSpeed(25)
-                print("2")
-
-            elif 60>abs(angle)>=50:
-                angle *= 0.12
-                car.setSpeed(26)
-                print("3.1")
-
-            elif 70>abs(angle)>=60:
-                angle *= 0.093
-                car.setSpeed(16)
-                print("3.2")
-
-            elif  100>abs(angle) >= 70:
                 angle *= 0.2
-                car.setSpeed(25)
-                print("3")
-            elif  abs(angle) >= 100:
-                angle *= 0.95
-                car.setSpeed(25)
-                print("3.4")
-                    
+                car.setSpeed(100)
+                
+                print("Straight Mode!")
+
             else:
-                angle *= 1.2
-                car.setSpeed(60)
-                print("4")
+
+
+                if abs(angle) > 150:
+                    car.setSpeed(-20)
+                    print('Dangerr!!')
+
+                if 50>R>0:
+                    if 30>abs(angle)>20:
+                        angle *= 0.6
+                        car.setSpeed(27)
+                        x = 0
+                        
+                    else:
+                        angle *= 0.4
+                        car.setSpeed(27)
+                        x = 1
+
+                # elif (distance < 122) and (abs(angle) < 10) and (350 > R):
+                #         angle *= 0.2
+                #         car.setSpeed(100)
+                #         print("Straight Mode!")
+                    
+    
+
+                elif  100>R>50:
+                    angle *= 0.45
+                    car.setSpeed(38)
+                    x = 2
+                    
+
+                elif 150>R > 100:
+                    angle *= 0.6
+                    car.setSpeed(35)
+                    x=3
+                    
+
+                elif 200>R>150:
+                    angle *= 0.3
+                    car.setSpeed(40)
+                    x=4
+                    
+
+                elif 250 >R> 200:  
+                    angle *= 0.4
+                    car.setSpeed(60)
+                    x=5
+                    
+                
+                elif 450>R>250:         
+                    angle *= 0.3    
+                    car.setSpeed(30)
+                    x=6
+                    
+                elif 800>R>450:
+                        angle *= 0.2
+                        car.setSpeed(20)
+                        x=7
+            
+                else:
+                        angle *= 0.75
+                        car.setSpeed(60)
+                        
+                        x = 8
+                    
+                cv2.putText(frame, f'R: {int(R)}', (10, 70), cv2.FONT_HERSHEY_SIMPLEX, 1, (255, 0, 0), 2)
+                cv2.putText(frame, f'X: {x}', (10, 120), cv2.FONT_HERSHEY_SIMPLEX, 2, (255, 0, 0), 2)
+                cv2.putText(frame, f'Speed: {carSpeed}', (10, 155), cv2.FONT_HERSHEY_SIMPLEX, 1, (255, 0, 0), 2)
+
+                cv2.putText(frame, f'Distance: {distance}', (10, 190), cv2.FONT_HERSHEY_SIMPLEX, 1, (255, 0, 0), 2)
 
 
             # car.setSpeed(50)
             car.setSteering(angle)
             cv2.imshow("frame",frame)
-            # out_img, curves, lanes, ploty = sliding_window(white_mask)
-            # if (curves != 0):
-            #     cv2.imshow('outSide',out_img)
-            #     curverad=get_curve(frame, curves[0],curves[1])
-        
-         
-            # R = curverad[0]  ################### R of cervture
-            # print(R)
+            
            
 
 
