@@ -330,7 +330,10 @@ try:
             else:
                 angle = 1.15*angle
                 car.setSpeed(50)
+                
                 # print("2")
+            
+
             car.setSteering(angle)
             cv2.imshow("frame",frame)
             out_img, curves, lanes, ploty = sliding_window(white_mask)
@@ -355,7 +358,7 @@ try:
 
 
 
-
+            
 
 
 

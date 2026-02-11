@@ -341,10 +341,13 @@ car = avisengine.Car()
 car.connect(config.SIMULATOR_IP, config.SIMULATOR_PORT)
 
 roadstatus = 1
-stopping = 130
+stopping = 132
 blueLineYDistance = 90
 sign = 1
 
+
+# threshold = 0.0
+# model = YOLO("C:/Users/NIKAN/Desktop/Projects/Avis/Simulator/City/best.pt")
 
 # Counter variable
 counter = 0
@@ -367,6 +370,16 @@ try:
             # orginal image
             frame = car.getImage()
             frame_copy = frame.copy()
+            # results = model(frame_copy)[0]
+            # for result in results.boxes.data.tolist():
+            #     x1, y1, x2, y2, score, class_id = result
+            #     if score >= threshold:
+            #         print(x1)
+            #         cv2.rectangle(frame, (int(x1), int(y1)), (int(x2), int(y2)), (0, 255, 0), 4)
+            #         cv2.putText(frame, results.names[int(class_id)].upper(), (int(x1), int(y1 - 10)),
+            #                     cv2.FONT_HERSHEY_SIMPLEX, 1.3, (0, 255, 0), 3, cv2.LINE_AA)
+            # cv2.imshow('frame_1', frame_copy)
+            
             carSpeed = car.getSpeed()
             cv2.imshow("frame",frame)
         
@@ -396,16 +409,16 @@ try:
                         
                 
                 
-                
+
             
             if sign == 4 or sign == 6:
                 if dFront!=float("inf"):
                     if Dleft != float("inf"): # stop car (Left no sign)
                         # Turn Left
-                        turn_the_car(car,-160,1.3,20)
+                        turn_the_car(car,-185,1.6,20)
                         
                         roadstatus = 1
-                        sign += 1
+                        # sign += 1
                     
 
                         

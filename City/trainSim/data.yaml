@@ -1,0 +1,8 @@
+names:
+  0: right
+  1: left
+  2: straight
+  3: stop
+path: C:\Users\NIKAN\Desktop\trainSim\data
+train: images\train
+val: images\train
