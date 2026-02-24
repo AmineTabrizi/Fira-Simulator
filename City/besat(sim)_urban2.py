@@ -341,13 +341,13 @@ car = avisengine.Car()
 car.connect(config.SIMULATOR_IP, config.SIMULATOR_PORT)
 
 roadstatus = 1
-stopping = 132
+stopping = 130
 blueLineYDistance = 90
 sign = 1
 
 
-# threshold = 0.0
-# model = YOLO("C:/Users/NIKAN/Desktop/Projects/Avis/Simulator/City/best.pt")
+threshold = 0.0
+model = YOLO("C:/Users/NIKAN/Desktop/Projects/Avis/Simulator/City/best.pt")
 
 # Counter variable
 counter = 0
@@ -368,19 +368,30 @@ try:
         car.getData()
         if(counter >5):
             # orginal image
+            mainclassid = None
             frame = car.getImage()
             frame_copy = frame.copy()
-            # results = model(frame_copy)[0]
-            # for result in results.boxes.data.tolist():
-            #     x1, y1, x2, y2, score, class_id = result
-            #     if score >= threshold:
-            #         print(x1)
-            #         cv2.rectangle(frame, (int(x1), int(y1)), (int(x2), int(y2)), (0, 255, 0), 4)
-            #         cv2.putText(frame, results.names[int(class_id)].upper(), (int(x1), int(y1 - 10)),
-            #                     cv2.FONT_HERSHEY_SIMPLEX, 1.3, (0, 255, 0), 3, cv2.LINE_AA)
+            results = model(frame)[0]
+            for result in results.boxes.data.tolist():
+                x1, y1, x2, y2, score, class_id = result
+                mainclassid = class_id
+                
+                if score >= threshold:
+                    # print(x1)
+                    cv2.rectangle(frame, (int(x1), int(y1)), (int(x2), int(y2)), (0, 255, 0), 4)
+                    cv2.putText(frame, results.names[int(class_id)].upper(), (int(x1), int(y1 - 10)),
+                                cv2.FONT_HERSHEY_SIMPLEX, 1.3, (0, 255, 0), 3, cv2.LINE_AA)
             # cv2.imshow('frame_1', frame_copy)
+
+            
+
+            
+
+
+
             
             carSpeed = car.getSpeed()
+            
             cv2.imshow("frame",frame)
         
             dFront,Dleft,Dright, right_lines, horizontal_lines, left_lines,dFront2 =white_lines_Distance(frame_copy, 15, stopping, blueLineYDistance)
@@ -390,13 +401,13 @@ try:
             gray_scale = cv2.cvtColor(frame,cv2.COLOR_BGR2GRAY)
             hsv_frame = cv2.cvtColor(frame,cv2.COLOR_BGR2HSV)
             white_mask = cv2.inRange(frame, np.array([240,240,240]), np.array([255,255,255]))
-            cv2.imshow("white_mask",white_mask)
+            # cv2.imshow("white_mask",white_mask)
             lines = detect_lines(region_of_interest(white_mask))
             side_line_mask,present_pxl = find_lines(white_mask, lines)
-            cv2.imshow("side_line",side_line_mask)
+            # cv2.imshow("side_line",side_line_mask)
             # print(present_pxl)
             side_pixl = detect_side(white_mask)
-            cv2.imshow("framecopy",frame_copy)
+            # cv2.imshow("framecopy",frame_copy)
             # print(dFront)
            
 
@@ -411,16 +422,23 @@ try:
                 
 
             
-            if sign == 4 or sign == 6:
-                if dFront!=float("inf"):
-                    if Dleft != float("inf"): # stop car (Left no sign)
-                        # Turn Left
-                        turn_the_car(car,-185,1.6,20)
+            # if sign == 4 or sign == 6:  
+            #     if dFront!=float("inf"):
+            #         if Dleft != float("inf"): # stop car (Left no sign)
+            #             # Turn Left
+            #             turn_the_car(car,-180,1.6,25)
                         
-                        roadstatus = 1
-                        # sign += 1
+            #             roadstatus = 1
+            #             sign += 1
                     
+            # tag,DistanceApril, center_x = detect_april_tag(frame)
+            # print(tag)
 
+
+            # if tag != -100:
+            # def check_tag():
+                
+                
                         
             
 
@@ -431,18 +449,27 @@ try:
             if roadstatus == 1: 
                 error = present_pxl - 130
                 car.setSteering(error)
-
-                if dFront2 != float("inf"):  
-                    if carSpeed > 35:
-                        car.setSpeed(-35)
-                else:
-                    car.setSpeed(42)   
+                car.setSpeed(30)
+                # if dFront2 != float("inf"):  
+                #     if carSpeed > 35:
+                #         car.setSpeed(-35)
+                # else:
+                #     car.setSpeed(42)   
 
                 if dFront != float("inf"):
                     print("Close to stop line")
                     
                     roadstatus = 2
-            
+                
+                elif mainclassid == None:
+                    if dFront != float("inf"):
+                        if Dleft != float("inf"):
+                            turn_the_car(car,-150,1.7,20)
+                            roadstatus = 1
+                # if tag == 5:
+                #     print('STOP!!!!')
+                #     car.stop(car)
+                #     break
 
 
 
@@ -451,32 +478,24 @@ try:
                 command = stop_car(car)
                 
                 #april tag
-                tag,DistanceApril, center_x = detect_april_tag(frame)
-                print(tag)
-                cv2.putText(frame, f'tag: {tag}', (10, 90), cv2.FONT_HERSHEY_SIMPLEX, 1, (255, 0, 0), 2)
+                # tag,DistanceApril, center_x = detect_april_tag(frame)
+                # print(tag)
+                # cv2.putText(frame, f'tag: {tag}', (10, 90), cv2.FONT_HERSHEY_SIMPLEX, 1, (255, 0, 0), 2)
                 
                 
                 #stop
 
                 time.sleep(3)
-                if sign in [1,2]:
-                    roadstatus=3
-                if sign == 3:
-                    roadstatus=4
                 
-                if sign == 5:
-                    reftime = time.time()
-                    roadstatus=5
-                if sign == 7:
+                if mainclassid == 0:
+                    roadstatus=3
+                if mainclassid == 1:
                     roadstatus=4
-                if sign == 8:
-                    stopping = 160
-                    roadstatus=4
-                if sign == 9:
+                if mainclassid == 2:
                     roadstatus=5
-
-                sign += 1
-                print(sign)
+                if mainclassid == 3:
+                    roadstatus=6
+                
                 
                 
             
@@ -496,21 +515,24 @@ try:
 
 
 
+
             if roadstatus == 4 :      #turn left
-                if sign == 8:
-                    print("Left(8)")
-                    turn_the_car(car,0,1.3,37)
-                    turn_the_car(car,-80,1.3,37)
-                else:
+                # if sign == 8:
+                #     print("Left(8)")
+                #     turn_the_car(car,0,1.3,37)
+                #     turn_the_car(car,-80,1.3,37)
+                # else:
                     turn_the_car(car,0,1.4,37)
                     turn_the_car(car,-80,1.3,37)
                 
-                roadstatus = 1
+                    roadstatus = 1
 
 
 
 
             if roadstatus == 5 :       #straight
+                reftime = time.time()
+
                 error = Dright - 147
                 car.setSteering(error)
                 car.setSpeed(20)

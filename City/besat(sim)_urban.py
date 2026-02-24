@@ -418,10 +418,7 @@ try:
             if roadstatus ==2:  # stop car
                 command = stop_car(car)
                 #april tag
-                print(tag)
-                cv2.putText(frame, f'tag: {tag}', (10, 90), cv2.FONT_HERSHEY_SIMPLEX, 1, (255, 0, 0), 2)
-
-
+                
                 #stop
                 time.sleep(3)
                 if tag == 1:
