@@ -13,8 +13,8 @@ def main_training_script():
     
     # با amp=False و تنظیم workers (اگر لازم بود)
     results = model.train(
-        data="data.yaml", 
-        epochs=2, 
+        data="C:/Users/NIKAN/Desktop/Projects/Avis/Simulator/City/trainSim/data.yaml", 
+        epochs=80, 
         amp=False
         # اگر مشکل حل نشد، workers=0 را اینجا اضافه کنید: workers=0
     )

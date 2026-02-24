@@ -1,8 +1,8 @@
 task: detect
 mode: train
 model: yolov8n.yaml
-data: data.yaml
-epochs: 2
+data: C:/Users/NIKAN/Desktop/Projects/Avis/Simulator/City/trainSim/data.yaml
+epochs: 80
 time: null
 patience: 100
 batch: 16
@@ -103,4 +103,4 @@ auto_augment: randaugment
 erasing: 0.4
 cfg: null
 tracker: botsort.yaml
-save_dir: C:\Users\NIKAN\Desktop\trainSim\runs\detect\train
+save_dir: C:\Users\NIKAN\Desktop\Projects\Avis\Simulator\runs\detect\train

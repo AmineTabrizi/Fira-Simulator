@@ -3,6 +3,6 @@ names:
   1: left
   2: straight
   3: stop
-path: C:\Users\NIKAN\Desktop\trainSim\data
+path: C:/Users/NIKAN\Desktop/Projects/Avis/Simulator/City/trainSim/data
 train: images\train
 val: images\train
