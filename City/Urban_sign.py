@@ -396,7 +396,7 @@ try:
                 if dFront!=float("inf"):
                     if Dleft != float("inf"): # stop car (Left no sign)
                         # Turn Left
-                        turn_the_car(car,-180,1.6,25)
+                        turn_the_car(car,-180,1.5,25)
                         
                         roadstatus = 1
                         sign += 1

@@ -4,56 +4,7 @@ import time
 import cv2
 import numpy as np
 import matplotlib.pyplot as plt
-
-
-
-
-def detect_april_tag(image):
-    center_y =0
-    center_x = 0
-    gray_image = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
-    
-    aruco_dict = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_APRILTAG_36h11)
-    
-    parameters = cv2.aruco.DetectorParameters()
-    detector = cv2.aruco.ArucoDetector(aruco_dict, parameters)
-    corners, ids, _ = detector.detectMarkers(gray_image)
-    
-    
-    if ids is not None:
-        for i in range(len(ids)):
-            myTagId=ids[i][0]
-            #2: right / 3: left / 1,4: straight / 5: stop
-            if myTagId==1:
-                myTagDirectionText= "Straight"
-            elif myTagId==0: myTagDirectionText="Right"
-            elif myTagId==2: myTagDirectionText="Left"
-            elif myTagId==5: myTagDirectionText="STOP"
-
-            # print(f"Tag ID: {myTagId}")
-            cv2.putText(image, f'Tag ID: {myTagDirectionText}', (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (255, 0, 0), 2)
-
-            corner_points = corners[i][0]
-            center_x = int(np.mean(corner_points[:, 0]))
-            center_y = int(np.mean(corner_points[:, 1]))
-            #cv2.polylines(image, [np.int32(corners[i])], True, (0, 255, 0), 2)
-    else: 
-        #cv2.imshow("Image", image)
-        return -100 , 0, 0
-    center_x ,center_y
-    height, width = image.shape[:2]
-    car_position = (width // 2, height - 117)
-    DistanceApril = int(np.sqrt((center_x - car_position[0]) ** 2 + (center_y - car_position[1]) ** 2))
-
-    return myTagId , DistanceApril, center_x
-
-
-
-
-
-
-
-
+from ultralytics import YOLO
 
 
 
@@ -82,7 +33,7 @@ def white_lines_Distance(image, greenLineStart, greenLineEnd, blueLineYDistance)
     # Edge detection using Canny
     gray = cv2.cvtColor(image , cv2.COLOR_RGB2GRAY)
     gaussian = cv2.GaussianBlur(gray,(5,5),0)
-    edges = cv2.Canny(gaussian,50,150,apertureSize=3)
+    edges = cv2.Canny(gaussian,50,150,apertureSize=3)   
     
     # Line detection using Hough Transform
     lines = cv2.HoughLinesP(edges, 1, np.pi / 180, 100, minLineLength=50, maxLineGap=10)
@@ -117,7 +68,7 @@ def white_lines_Distance(image, greenLineStart, greenLineEnd, blueLineYDistance)
             right_lines.append(line)
     
     # Sort lines by their y-intercept
-    left_lines = sorted(left_lines, key=lambda line: line[0][1])
+    left_lines = sorted(left_lines, key=lambda line: line[0][1]) 
     right_lines = sorted(right_lines, key=lambda line: line[0][1])
 
     # Find intersections with the green line
@@ -141,8 +92,6 @@ def white_lines_Distance(image, greenLineStart, greenLineEnd, blueLineYDistance)
     
     front_points2 = []
     for line in horizontal_lines:
-
-        
         x1, y1, x2, y2 = line[0]
         x3, y3 = red_line[0][0]
         x4, y4 = red_line[0][1]
@@ -151,7 +100,7 @@ def white_lines_Distance(image, greenLineStart, greenLineEnd, blueLineYDistance)
         denominator = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4)
         if denominator == 0:
             continue
-        t = ((x1 - x3) * (y3 - y4) - (y1 - y3) * (x3 - x4)) / denominator
+        t = ((x1 - x3) * (y3 - y4) - (y1 - y3) * (x3 - x4)) / denominator 
         u = -((x1 - x2) * (y1 - y3) - (y1 - y2) * (x1 - x3)) / denominator
         
         if 0 <= t <= 1 and 0 <= u <= 1:
@@ -235,11 +184,6 @@ def white_lines_Distance(image, greenLineStart, greenLineEnd, blueLineYDistance)
 
 
 
-
-
-
-
-
 def detect_side(side_mask):
     side_pix = np.mean(np.where(side_mask[150:190, :]>0), axis=1)[1]
     return side_pix
@@ -308,13 +252,41 @@ def find_lines(frame, lines):
         present_pix = 123
     return a, present_pix
 
+def process_frame(frame):
+    """
+    Detect Signs With YOLO
 
+    """
 
-def stop_car(car):
+    results = model(frame)[0]   
+    class_id = None
+    for result in results.boxes.data.tolist():
+        x1, y1, x2, y2, score, class_id = result
+        
+        
+        if score >= threshold:
+            # print(x1)
+            cv2.rectangle(frame, (int(x1), int(y1)), (int(x2), int(y2)), (0, 255, 0), 4)
+            cv2.putText(frame, results.names[int(class_id)].upper(), (int(x1), int(y1 - 10)),
+                        cv2.FONT_HERSHEY_SIMPLEX, 1.3, (0, 255, 0), 3, cv2.LINE_AA)
+            
+    return class_id
+    
+
+def stop_car(car, timer):
+    """
+    Stop the car when detect the signs
+    """
     car.setSteering(0)
     while car.getSpeed():
+        
         car.setSpeed(-150)
+        
+        if time.time() - timer >= 1.5:
+            print('force stop')
+            break
         car.getData()
+        
     car.setSpeed(0)
     return True
 
@@ -328,29 +300,23 @@ def turn_the_car(car,s,t,speed):
 
 
 
-def turning_the_car(car,s,t):
-    time_ref = time.time()
-    while((time.time()-time_ref)<t):
-        car.getData()
-        car.setSteering(s)
-        car.setSpeed(50)
-
-
-
-
 car = avisengine.Car()
 car.connect(config.SIMULATOR_IP, config.SIMULATOR_PORT)
 
 roadstatus = 1
-stopping = 170
+stopping = 130
 blueLineYDistance = 90
-sign = 1
+
+
+threshold = 0.0
+mainclassid = None
+model = YOLO("C:/Users/NIKAN/Desktop/Projects/Avis/Simulator/City/best.pt")
 
 
 
 # Counter variable
 counter = 0
-
+    
 debug_mode = False
 
 
@@ -366,87 +332,118 @@ try:
         car.getData()
         if(counter >5):
             # orginal image
+            
             frame = car.getImage()
             frame_copy = frame.copy()
+            
+            if counter % 10 == 0:
+                mainclassid = process_frame(frame)
+            
+            cv2.putText(frame, str(mainclassid), (20, 40),
+                        cv2.FONT_HERSHEY_SIMPLEX, 1.3, (0, 255, 0), 3, cv2.LINE_AA)
+
             cv2.imshow("frame",frame)
         
             dFront,Dleft,Dright, right_lines, horizontal_lines, left_lines,dFront2 =white_lines_Distance(frame_copy, 15, stopping, blueLineYDistance)
 
             car.setSpeed(0)
+            carSpeed = car.getSpeed()
+
             frame = cv2.resize(frame,(256,256))
             gray_scale = cv2.cvtColor(frame,cv2.COLOR_BGR2GRAY)
             hsv_frame = cv2.cvtColor(frame,cv2.COLOR_BGR2HSV)
             white_mask = cv2.inRange(frame, np.array([240,240,240]), np.array([255,255,255]))
-            cv2.imshow("white_mask",white_mask)
+            # cv2.imshow("white_mask",white_mask)
             lines = detect_lines(region_of_interest(white_mask))
             side_line_mask,present_pxl = find_lines(white_mask, lines)
-            cv2.imshow("side_line",side_line_mask)
+            # cv2.imshow("side_line",side_line_mask)
             # print(present_pxl)
             side_pixl = detect_side(white_mask)
-            cv2.imshow("framecopy",frame_copy)
-            # print(dFront)
-            error = present_pxl-130
-            car.setSteering(error)
+            # cv2.imshow("framecopy",frame_copy)
            
+    
 
-
-
-
-
-            if dFront!=float("inf"):
-                roadstatus=2
-
-            elif sign == 4 or sign == 6: # stop car (Left no sign)
-                if dFront!=float("inf"):
-                    if Dleft != float('inf'):
-                        turn_the_car(car,-150,3.8,70)
-                        roadstatus = 1
-                        sign += 1
-
-
-
-
+        
 
             if roadstatus ==1:      #normal way
-                car.setSpeed(50)
+                error = present_pxl-130
+                
+                car.setSteering(error)
+                
+
+                if dFront2 != float("inf"):
+        
+                    if carSpeed > 35:
+                        car.setSpeed(-27)
+                        # print("stop!!")
+                    
+                    
+                elif mainclassid == 3:
+                    stopping = 120
+                    print("Stop Line")
+                    car.setSpeed(carSpeed - 10)    
+
+                else:
+                    
+                    if 80 < Dleft < 130:
+                        # print(Dleft)
+                        error *= 0.4
+                        car.setSpeed(42)   
+                    else:
+                        error *= 0.65
+                        car.setSpeed(35)   
+                        
+                        
+                    
+
+                if dFront != float("inf"):
+                    
+                    roadstatus = 2
+
+
+                if mainclassid is None:
+                    if dFront != float("inf"):
+
+                        # Turn to Left with no sign 
+                        if Dleft != float("inf"): 
+        
+                            turn_the_car(car,-200,1.25,35)
+                            roadstatus = 1
+
+
+                
             
 
             if roadstatus ==2:  # stop car
-                command = stop_car(car)
-                #april tag
-                tag,DistanceApril, center_x = detect_april_tag(frame)
-                print(tag)
-                cv2.putText(frame, f'tag: {tag}', (10, 90), cv2.FONT_HERSHEY_SIMPLEX, 1, (255, 0, 0), 2)
-                car.setSteering(error)
-
-
-                #stop
+                timer = time.time()
+                command = stop_car(car, timer)
+                #stop for 3 sec
                 time.sleep(3)
-                if sign == 1:
+                
+                if mainclassid == 0: 
+                    #Right
                     roadstatus=3
-                if sign == 2:
-                    roadstatus=3
-                if sign == 3:
+
+                if mainclassid == 1:
+                    #Left
                     roadstatus=4
-                if sign == 4:
-                    roadstatus=7
-                if sign == 5:
-                    roadstatus=5
-                if sign == 6:
-                    roadstatus=7
-                if sign == 7:
-                    roadstatus=4
-                if sign == 8:
-                    roadstatus=4
-                if sign == 9:
+
+                if mainclassid == 2:
+                    #Straight
+                    time_ref = time.time()
                     roadstatus=5
 
-                sign += 1
+                if mainclassid == 3:
+                    #Stop
+                    roadstatus=6
+                
                 
 
 
             if roadstatus == 3 :       #turn right
-                turn_the_car(car,80,2,100)
+                turn_the_car(car,0,1,30)
+                turn_the_car(car,85,1.8,30)
+                mainclassid = None
                 roadstatus = 1
 
 
@@ -454,33 +451,51 @@ try:
 
 
             if roadstatus == 4 :      #turn left
-                turn_the_car(car,0,1.5,90)
-                turn_the_car(car,-80,1.5,90)
+                turn_the_car(car,-20,1.9,30)
+                turn_the_car(car,-75,1.35,30)
+                mainclassid = None
                 roadstatus = 1
 
 
 
 
             if roadstatus == 5 :       #straight
-                turn_the_car(car,0,3.3,90)
-                roadstatus = 1
+                   
+                error = Dright - 140
+                print(error)
+                if 40 >error > -20:
+                    car.setSteering(error)
+             
+                car.setSpeed(40)
+                if time.time() - time_ref > 3.8:
+                    print("Timer Started")
+                    mainclassid = None
+                    roadstatus = 1
+
+
+            # if roadstatus == 5 :       #straight
+            #     turn_the_car(car,0,3.3,40)
+            #     roadstatus = 1
                 
+                     
 
 
 
 
 
-            if roadstatus == 6 :         #stop 
-                pass
+            if roadstatus == 6 :    #stop 
+                
+                mainclassid = None
+                car.stop()
 
-
-           
-
+                
 
             if cv2.waitKey(10) == ord('q'):
                 break
 
             time.sleep(0.001)
+
+
 finally:
     timer = time.time()-orgin_time
     min = timer//60
@@ -488,4 +503,3 @@ finally:
 
     print(f"{min} minutes and { sec}  seconds")
     car.stop()
-    
