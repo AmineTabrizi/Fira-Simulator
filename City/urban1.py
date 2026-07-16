@@ -379,19 +379,15 @@ try:
                     
                     
                 elif mainclassid == 3:
-                    stopping = 120
+                    stopping = 135
                     print("Stop Line")
-                    car.setSpeed(carSpeed - 10)    
+                    # car.setSpeed(-30)    
 
                 else:
                     
-                    if 80 < Dleft < 130:
-                        # print(Dleft)
-                        error *= 0.4
-                        car.setSpeed(42)   
-                    else:
-                        error *= 0.65
-                        car.setSpeed(35)   
+
+                    print(Dright) 
+                    car.setSpeed(35)  
                         
                         
                     
@@ -503,3 +499,6 @@ finally:
 
     print(f"{min} minutes and { sec}  seconds")
     car.stop()
+
+
+# Top Speed: 30

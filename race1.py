@@ -4,57 +4,6 @@ import time
 import cv2
 import numpy as np
 import matplotlib.pyplot as plt
-# from  ultralytics import YOLO
-# import threading
-# import tkinter as tk
-# import time
-
-
-
-
-class PID:
-    def __init__(self, kp, ki, kd, lim_min=-30, lim_max=30):
-        self.kp = kp
-        self.ki = ki
-        self.kd = kd
-        self.lim_min = lim_min
-        self.lim_max = lim_max
-        self.prev_error = 0.0
-        self.integral = 0.0
-        self.prev_time = None
-
-    def compute(self, error):
-        t = time.time()
-        if self.prev_time is None:
-            self.prev_time = t
-            self.prev_error = error
-            return 0.0
-
-        dt = t - self.prev_time
-        if dt <= 0:
-            dt = 1e-3
-
-        self.integral += error * dt
-        derivative = (error - self.prev_error) * 1.0 / dt
-
-        u = self.kp * error + self.ki * self.integral + self.kd * derivative
-
-        if u > self.lim_max:
-            u = self.lim_max
-        if u < self.lim_min:
-            u = self.lim_min
-
-        self.prev_error = error
-        self.prev_time = t
-        return u
-
-
-
-
-
-
-
-
 
 
 
@@ -130,16 +79,6 @@ def sliding_window(img, nwindows=9, margin=100, minpix = 1, draw_windows=True):
         # if len(good_right_inds) > minpix:        
         #     rightx_current = np.int32(np.mean(nonzerox[good_right_inds]))
         
-        
-#        if len(good_right_inds) > minpix:        
-#            rightx_current = np.int(np.mean([leftx_current +900, np.mean(nonzerox[good_right_inds])]))
-#        elif len(good_left_inds) > minpix:
-#            rightx_current = np.int(np.mean([np.mean(nonzerox[good_left_inds]) +900, rightx_current]))
-#        if len(good_left_inds) > minpix:
-#            leftx_current = np.int(np.mean([rightx_current -900, np.mean(nonzerox[good_left_inds])]))
-#        elif len(good_right_inds) > minpix:
-#            leftx_current = np.int(np.mean([np.mean(nonzerox[good_right_inds]) -900, leftx_current]))
-
 
     # Concatenate the arrays of indices
     if not(all(len(arr) == 0 for arr in left_lane_inds) ):
@@ -206,57 +145,11 @@ def get_curve(img, leftx, rightx):
     return (left_curverad, right_curverad, center)
 
 
-
-
-
-
-
-
-def stop_car(car):
-    car.setSteering(0)
-    while car.getSpeed():
-        car.setSpeed(-150)
-        car.getData()
-    car.setSpeed(0)
-    return True
-
-
-def turn_the_car(car,s,t):
-    time_ref = time.time()
-    while((time.time()-time_ref)<t):
-        car.getData()
-        car.setSteering(s)
-        car.setSpeed(25)
-
-
-
-def turning_the_car(car,s,t):
-    time_ref = time.time()
-    while((time.time()-time_ref)<t):
-        car.getData()
-        car.setSteering(s)
-        car.setSpeed(50)
-
-
-
-
-
-
-
-
-
-
-
-
-
-pid = PID(kp=0.8, ki=0.2, kd=0.001, lim_min=-100, lim_max=100)
-
 # Connecting to the server (Simulator)
 car = avisengine.Car()
 car.connect(config.SIMULATOR_IP, config.SIMULATOR_PORT)
 
 reduce = True
-
 
 
 # Counter variable
@@ -284,66 +177,142 @@ try:
             mid = w//2
             base = mid+250
             carSpeed = car.getSpeed()
+            
 
 
             ############################ gray_scale
             gray_scale = cv2.cvtColor(frame,cv2.COLOR_BGR2GRAY)
-            cv2.imshow("gray", gray_scale)
+            # cv2.imshow("gray", gray_scale)
 
 
             ########################## hsv frame
             hsv_scale = cv2.cvtColor(frame,cv2.COLOR_BGR2HSV)
-            cv2.imshow("hsv", hsv_scale)
+            # cv2.imshow("hsv", hsv_scale)
 
 
 
 
             ######################### image processing
 
-            # plt.imshow(hsv_scale) 
+            # plt.imshow(frame_copy) 
             # plt.show()
             
             white_mask = cv2.inRange(hsv_scale,(29,100,240),(31,195,255))
-            cv2.imshow("white_mask",white_mask)
-            target = 300
+            white_mask_R = cv2.inRange(frame_copy,(237,233,232),(255,255,255))
+            # cv2.imshow("white_mask",white_mask)
+            target = 235
             row = white_mask[target,:]
-            row_wite = row == 255
-            white_index_Right = np.where(row_wite)[0]
+            row_R = white_mask_R[target,:]
+            row_white = row == 255
+            row_white_R = row_R == 255
+            white_index_Left_R = np.where(row_white)[0]
+            white_index_Right_R = np.where(row_white_R)[0]
             r_r_p = 0
-            if white_index_Right.size > 0:
-                r_r_p = np.max(white_index_Right)
+            w_r_p = 0
+            if white_index_Left_R.size > 0:
+                r_r_p = np.max(white_index_Left_R)
                 cv2.circle(frame_copy,(r_r_p,target),5,(0,0,255),cv2.FILLED)
+            if white_index_Right_R.size > 0:
+                w_r_p = np.max(white_index_Right_R)
+                cv2.circle(frame_copy,(w_r_p,target),5,(0,0,255),cv2.FILLED)
+
             
+            distance = w_r_p - r_r_p
+            # cv2.imshow("frame_copy", frame_copy)
+            # cv2.imshow("Frame_Right", white_index_Right_R)
             
-            
-            error = (r_r_p-200)
-            angle = pid.compute(error)  ##############PID 
+            error = (r_r_p-190)
+            # angle = pid.compute(error)  ##############PID 
            
             angle = error
-            cv2.putText(frame, f'angle: {angle}', (10, 90), cv2.FONT_HERSHEY_SIMPLEX, 1, (255, 0, 0), 2)
+            # cv2.putText(frame, f'angle: {angle}', (10, 90), cv2.FONT_HERSHEY_SIMPLEX, 1, (255, 0, 0), 2)
             
-            
-            if 50>abs(angle)>20:
-                angle = 0.6*angle
-                car.setSpeed(30)
-                # print("1")
-            else:
-                angle = 1.15*angle
-                car.setSpeed(50)
-                
-                # print("2")
             
 
-            car.setSteering(angle)
-            cv2.imshow("frame",frame)
             out_img, curves, lanes, ploty = sliding_window(white_mask)
             if (curves != 0):
-                cv2.imshow('outSide',out_img)
+                # cv2.imshow('outSide',out_img)
                 curverad=get_curve(frame, curves[0],curves[1])
         
          
             R = curverad[0]  ################### R of cervture
-            print(R)
+            
+            
+            speed = 20
+            x = "Straight"
+
+            if (distance < 122) and (abs(angle) < 10) and (500 > R):
+
+                angle *= 0.2
+                car.setSpeed(speed + 70)
+            
+            else:
+
+
+                if abs(angle) > 150:
+                    car.setSpeed(-25)
+                    x = "Danger!!"
+
+                if 50>R>0:
+                    if 30>abs(angle)>20:
+                        angle *= 0.6
+                        car.setSpeed(speed + 5)
+                        x = 0
+                        
+                    else:
+                        angle *= 0.4
+                        car.setSpeed(speed + 5)
+                        x = 1
+
+    
+
+                elif  100>R>50:
+                    angle *= 0.45
+                    car.setSpeed(speed + 25)
+                    x = 2
+                    
+
+                    
+
+                elif 200>R>100:
+                    angle *= 0.3
+                    car.setSpeed(speed + 20)
+                    x=3
+                    
+
+                elif 250 >R> 200:  
+                    angle *= 0.4
+                    car.setSpeed(speed + 40)
+                    x=4
+                    
+                
+                elif 450>R>250:         
+                    angle *= 0.3    
+                    car.setSpeed(speed + 10)
+                    x=5
+                    
+                elif 800>R>450:
+                        angle *= 0.2
+                        car.setSpeed(speed)
+                        x=6
+            
+                else:
+                        angle *= 0.75
+                        car.setSpeed(speed + 35)
+                        
+                        x = 7
+                    
+                # cv2.putText(frame, f'R: {int(R)}', (10, 70), cv2.FONT_HERSHEY_SIMPLEX, 1, (255, 0, 0), 2)
+                cv2.putText(frame, f'X: {x}', (10, 120), cv2.FONT_HERSHEY_SIMPLEX, 2, (255, 0, 0), 2)
+                cv2.putText(frame, f'Speed: {carSpeed}', (10, 155), cv2.FONT_HERSHEY_SIMPLEX, 1, (255, 0, 0), 2)
+
+                # cv2.putText(frame, f'Distance: {distance}', (10, 190), cv2.FONT_HERSHEY_SIMPLEX, 1, (255, 0, 0), 2)
+
+
+            # car.setSpeed(50)
+            car.setSteering(angle)
+            cv2.imshow("frame",frame)
+            
            
 
 
@@ -358,7 +327,7 @@ try:
 
 
 
-            
+
 
 
 
@@ -380,9 +349,7 @@ try:
 
 
 
-
-
-
+# Max Speed: 65
 
 
 
@@ -410,3 +377,6 @@ finally:
 
     print(f"{min} minutes and { sec}  seconds")
     car.stop()
+
+
+

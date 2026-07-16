@@ -33,7 +33,7 @@ def white_lines_Distance(image, greenLineStart, greenLineEnd, blueLineYDistance)
     # Edge detection using Canny
     gray = cv2.cvtColor(image , cv2.COLOR_RGB2GRAY)
     gaussian = cv2.GaussianBlur(gray,(5,5),0)
-    edges = cv2.Canny(gaussian,50,150,apertureSize=3)
+    edges = cv2.Canny(gaussian,50,150,apertureSize=3)   
     
     # Line detection using Hough Transform
     lines = cv2.HoughLinesP(edges, 1, np.pi / 180, 100, minLineLength=50, maxLineGap=10)
@@ -68,7 +68,7 @@ def white_lines_Distance(image, greenLineStart, greenLineEnd, blueLineYDistance)
             right_lines.append(line)
     
     # Sort lines by their y-intercept
-    left_lines = sorted(left_lines, key=lambda line: line[0][1])
+    left_lines = sorted(left_lines, key=lambda line: line[0][1]) 
     right_lines = sorted(right_lines, key=lambda line: line[0][1])
 
     # Find intersections with the green line
@@ -100,7 +100,7 @@ def white_lines_Distance(image, greenLineStart, greenLineEnd, blueLineYDistance)
         denominator = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4)
         if denominator == 0:
             continue
-        t = ((x1 - x3) * (y3 - y4) - (y1 - y3) * (x3 - x4)) / denominator
+        t = ((x1 - x3) * (y3 - y4) - (y1 - y3) * (x3 - x4)) / denominator 
         u = -((x1 - x2) * (y1 - y3) - (y1 - y2) * (x1 - x3)) / denominator
         
         if 0 <= t <= 1 and 0 <= u <= 1:
@@ -371,21 +371,26 @@ try:
                 car.setSteering(error)
                 
 
-                if dFront2 != float("inf"):  
+                if dFront2 != float("inf"):
+        
                     if carSpeed > 35:
                         car.setSpeed(-27)
+                        # print("stop!!")
                     
-                    # elif carSpeed > 28:
-                    #     car.setSpeed(-25)
+                    
                 elif mainclassid == 3:
-                    stopping = 120
+                    stopping = 135
                     print("Stop Line")
-                    car.setSpeed(carSpeed - 10)    
+                    car.setSpeed(-30)    
 
                 else:
                     
-                    error *= 0.4
-                    car.setSpeed(42)   
+
+                    print(Dright) 
+                    car.setSpeed(35)  
+                        
+                        
+                    
 
                 if dFront != float("inf"):
                     
@@ -398,7 +403,7 @@ try:
                         # Turn to Left with no sign 
                         if Dleft != float("inf"): 
         
-                            turn_the_car(car,-190,1.3,35)
+                            turn_the_car(car,-200,1.25,35)
                             roadstatus = 1
 
 
@@ -432,8 +437,8 @@ try:
 
 
             if roadstatus == 3 :       #turn right
-                turn_the_car(car,0,0.7,40)
-                turn_the_car(car,85,1.5,40)
+                turn_the_car(car,0,1,30)
+                turn_the_car(car,85,1.8,30)
                 mainclassid = None
                 roadstatus = 1
 
@@ -442,8 +447,8 @@ try:
 
 
             if roadstatus == 4 :      #turn left
-                turn_the_car(car,0,1.5,35)
-                turn_the_car(car,-80,1.3,35)
+                turn_the_car(car,-20,1.9,30)
+                turn_the_car(car,-75,1.35,30)
                 mainclassid = None
                 roadstatus = 1
 
@@ -457,7 +462,7 @@ try:
                 if 40 >error > -20:
                     car.setSteering(error)
              
-                car.setSpeed(50)
+                car.setSpeed(40)
                 if time.time() - time_ref > 3.8:
                     print("Timer Started")
                     mainclassid = None
